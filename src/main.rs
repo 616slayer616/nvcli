@@ -183,8 +183,8 @@ pub fn log(e: String) {
 }
 
 pub fn fixmyshit(display_configs_before: Vec<NvDisplayConfigPathInfo>) {
-    let  width= 3840;
-    let  height= 1080;
+    let  width= 5120;
+    let  height= 1440;
 
     let display_id = display_configs_before[0].target_info[0].display_id;
     let height_before = display_configs_before[0].source_mode_info.resolution.height;
