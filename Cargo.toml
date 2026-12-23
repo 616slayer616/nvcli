@@ -13,5 +13,5 @@ license = "MIT"
 
 [dependencies]
 nvapi_sys_new = "1.530.1"
-clap = {version="3.2.11", features=["derive"]}
-bunt = "0.2.6"
+clap = { version = "4.6.10", features = ["derive"] }
+bunt = "0.2.9"
