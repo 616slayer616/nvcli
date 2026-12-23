@@ -7,10 +7,10 @@ use super::general::get_status_message;
 
 #[derive(Debug)]
 pub struct VvrData {
-    version: u32,
-    vrr_enabled: u32,
-    reserved: u32,
-    reserved_ex: [u32; 4],
+    pub version: u32,
+    pub vrr_enabled: u32,
+    pub reserved: u32,
+    pub reserved_ex: [u32; 4],
 }
 
 pub fn get_vvr_data(display_id: u32) -> Result<VvrData> {

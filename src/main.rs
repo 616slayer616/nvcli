@@ -19,7 +19,7 @@ use crate::{
     nvapi::display::Output,
     nvapi::{display::set_display_config, scaling::Scaling},
 };
-use crate::nvapi::display::{NvDisplayConfigPathInfo, tryCustom};
+use crate::nvapi::display::{try_custom, NvDisplayConfigPathInfo};
 
 fn main() {
     if std::env::args().len() < 2 {
@@ -182,21 +182,21 @@ pub fn log(e: String) {
     writeln!(&mut w, "{}", e).unwrap();
 }
 
-pub fn fixmyshit(displayConfigsBefore: Vec<NvDisplayConfigPathInfo>) {
+pub fn fixmyshit(display_configs_before: Vec<NvDisplayConfigPathInfo>) {
     let  width= 3840;
     let  height= 1080;
 
-    let displayId = displayConfigsBefore[0].target_info[0].display_id;
-    let mut heightBefore = displayConfigsBefore[0].source_mode_info.resolution.height;
+    let display_id = display_configs_before[0].target_info[0].display_id;
+    let height_before = display_configs_before[0].source_mode_info.resolution.height;
 
-    if heightBefore == height || heightBefore == 1440 {
+    if height_before == height || height_before == 1440 {
         bunt::println!("{$green}Nothing to fix{/$}");
         log("Nothing to fix".to_string());
         return;
     }
     for i in 0..3 {
 
-        let result = tryCustom(displayId, width, height);
+        let result = try_custom(display_id, width, height);
         match result {
             Ok(_) => {
                 bunt::println!("{$green}tryCustom successful, attempt {}{/$}", i+1);
@@ -211,16 +211,15 @@ pub fn fixmyshit(displayConfigsBefore: Vec<NvDisplayConfigPathInfo>) {
             }
         };
 
-        let displayConfigs = get_display_config();
-        match displayConfigs {
+        let display_configs = get_display_config();
+        match display_configs {
             Ok(configs) => {
-                let newHeight = configs[0].source_mode_info.resolution.height;
-                let newWidth = configs[0].source_mode_info.resolution.width;
-                let refreshRate = configs[0].target_info[0].details.timing.etc.rr;
-                bunt::println!("{$green}Retrieved resolution: {}x{} @{}, attempt {}{/$}", newWidth, newHeight, refreshRate, i+1);
-                log(format!("Retrieved resolution: {}x{} @{}, attempt {}", newWidth, newHeight, refreshRate, i+1));
-                heightBefore = newWidth;
-                if newHeight == height || newHeight == 1440 {
+                let new_height = configs[0].source_mode_info.resolution.height;
+                let new_width = configs[0].source_mode_info.resolution.width;
+                let refresh_rate = configs[0].target_info[0].details.timing.etc.rr;
+                bunt::println!("{$green}Retrieved resolution: {}x{} @{}, attempt {}{/$}", new_width, new_height, refresh_rate, i+1);
+                log(format!("Retrieved resolution: {}x{} @{}, attempt {}", new_width, new_height, refresh_rate, i+1));
+                if new_height == height || new_height == 1440 {
                     bunt::println!("{$green}Nothing to fix{/$}");
                     log("Done".to_string());
                     return;

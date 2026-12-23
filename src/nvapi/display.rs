@@ -1,8 +1,7 @@
-use std::any::Any;
 use std::default::Default;
 use std::ptr::{addr_of_mut};
 use crate::cli::error::Result;
-use nvapi_sys_new::{make_nvapi_version, NvAPI_DISP_GetDisplayConfig, NvAPI_DISP_SetDisplayConfig, _NvAPI_Status_NVAPI_OK, NV_DISPLAYCONFIG_PATH_ADVANCED_TARGET_INFO, NV_DISPLAYCONFIG_PATH_INFO, NV_DISPLAYCONFIG_PATH_TARGET_INFO_V2, NV_DISPLAYCONFIG_SOURCE_MODE_INFO_V1, NvAPI_DISP_TryCustomDisplay, NV_CUSTOM_DISPLAY, NV_TIMING, NV_VIEWPORTF, NV_TIMING_INPUT, _NV_TIMING_OVERRIDE_NV_TIMING_OVERRIDE_AUTO, NvAPI_DISP_GetTiming, NvU32, _NV_TIMING_OVERRIDE_NV_TIMING_OVERRIDE_CVT_RB};
+use nvapi_sys_new::{make_nvapi_version, NvAPI_DISP_GetDisplayConfig, NvAPI_DISP_SetDisplayConfig, _NvAPI_Status_NVAPI_OK, NV_DISPLAYCONFIG_PATH_ADVANCED_TARGET_INFO, NV_DISPLAYCONFIG_PATH_INFO, NV_DISPLAYCONFIG_PATH_TARGET_INFO_V2, NV_DISPLAYCONFIG_SOURCE_MODE_INFO_V1, NvAPI_DISP_TryCustomDisplay, NV_CUSTOM_DISPLAY, NV_TIMING, NV_VIEWPORTF, NV_TIMING_INPUT, NvAPI_DISP_GetTiming, NvU32, _NV_TIMING_OVERRIDE_NV_TIMING_OVERRIDE_CVT_RB};
 
 use super::{general::get_status_message, rotation::Rotation, scaling::Scaling};
 
@@ -185,10 +184,10 @@ impl From<NV_DISPLAYCONFIG_PATH_INFO> for NvDisplayConfigPathInfo {
     }
 }
 
-pub fn tryCustom(mut displayId: NvU32, width: u32, height: u32) -> Result<()> {
-    let mut newTiming: NV_TIMING = Default::default();
+pub fn try_custom(mut display_id: NvU32, width: u32, height: u32) -> Result<()> {
+    let new_timing: NV_TIMING = Default::default();
 
-    let mut customDisplay = NV_CUSTOM_DISPLAY {
+    let mut custom_display = NV_CUSTOM_DISPLAY {
         version: make_nvapi_version::<NV_CUSTOM_DISPLAY>(1),
         width: width,
         height: height,
@@ -202,13 +201,13 @@ pub fn tryCustom(mut displayId: NvU32, width: u32, height: u32) -> Result<()> {
         },
         xRatio: 1.0,
         yRatio: 1.0,
-        timing: newTiming,
+        timing: new_timing,
         _bitfield_align_1: [],
         _bitfield_1: Default::default(),
         __bindgen_padding_0: [0u8; 3],
     };
 
-    let mut timingInput = NV_TIMING_INPUT {
+    let mut timing_input = NV_TIMING_INPUT {
         version: make_nvapi_version::<NV_TIMING_INPUT>(1),
         width: width,
         height: height,
@@ -241,14 +240,14 @@ pub fn tryCustom(mut displayId: NvU32, width: u32, height: u32) -> Result<()> {
      */
 
     unsafe {
-        let result = NvAPI_DISP_GetTiming(displayId, addr_of_mut!(timingInput), addr_of_mut!(customDisplay.timing));
+        let result = NvAPI_DISP_GetTiming(display_id, addr_of_mut!(timing_input), addr_of_mut!(custom_display.timing));
         if result != _NvAPI_Status_NVAPI_OK {
             return Err(format!("{} {}", "Error retrieving timing", get_status_message(&result)));
         }
     }
 
     unsafe {
-        let result = NvAPI_DISP_TryCustomDisplay(addr_of_mut!(displayId), 1, addr_of_mut!(customDisplay));
+        let result = NvAPI_DISP_TryCustomDisplay(addr_of_mut!(display_id), 1, addr_of_mut!(custom_display));
         if result != _NvAPI_Status_NVAPI_OK {
             Err(format!("{} {}", "Error applying resolution", get_status_message(&result)))
         } else {
