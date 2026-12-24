@@ -14,12 +14,16 @@ use nvapi::{
     rotation::Rotation,
 };
 
+use crate::nvapi::display::{try_custom, NvDisplayConfigPathInfo};
 use crate::{
     cli::clap::Cli,
     nvapi::display::Output,
     nvapi::{display::set_display_config, scaling::Scaling},
 };
-use crate::nvapi::display::{try_custom, NvDisplayConfigPathInfo};
+
+const TARGET_WIDTH: u32 = 5120;
+const TARGET_HEIGHT: u32 = 1440;
+const TARGET_REFRESH_RATE_1K: u32 = 240_000;
 
 fn main() {
     if std::env::args().len() < 2 {
@@ -32,8 +36,8 @@ fn main() {
     let result = get_display_config();
     let mut display_configs = match result {
         Ok(configs) => configs,
-        Err(e) => {
-            bunt::println!("{$red}Failed to get current display config: {}{/$}", e);
+        Err(_e) => {
+            bunt::println!("{$red}Failed to get current display config: {}{/$}", _e);
             unload();
             return;
         }
@@ -152,8 +156,8 @@ fn main() {
     if let Some(rotation) = &config.rotation {
         let rotation = match Rotation::try_from(rotation) {
             Ok(rot) => rot.0,
-            Err(e) => {
-                bunt::println!("{[red]}", e);
+            Err(_e) => {
+                bunt::println!("{[red]}", _e);
                 unload();
                 return;
             }
@@ -183,52 +187,95 @@ pub fn log(e: String) {
 }
 
 pub fn fixmyshit(display_configs_before: Vec<NvDisplayConfigPathInfo>) {
-    let  width= 5120;
-    let  height= 1440;
-
     let display_id = display_configs_before[0].target_info[0].display_id;
+    let width_before = display_configs_before[0].source_mode_info.resolution.width;
     let height_before = display_configs_before[0].source_mode_info.resolution.height;
+    let refresh_rate_before = display_configs_before[0].target_info[0]
+        .details
+        .refreshRate1K;
 
-    if height_before == height || height_before == 1440 {
+    if is_target_mode(width_before, height_before, refresh_rate_before) {
         bunt::println!("{$green}Nothing to fix{/$}");
         log("Nothing to fix".to_string());
         return;
     }
     for i in 0..3 {
-
-        let result = try_custom(display_id, width, height);
+        let result = try_custom(display_id, TARGET_WIDTH, TARGET_HEIGHT);
         match result {
             Ok(_) => {
-                bunt::println!("{$green}tryCustom successful, attempt {}{/$}", i+1);
-                log(format!("tryCustom successful, attempt {}", i+1));
-                if i!=2 {
+                bunt::println!("{$green}tryCustom successful, attempt {}{/$}", i + 1);
+                log(format!("tryCustom successful, attempt {}", i + 1));
+                if i != 2 {
                     sleep(Duration::from_secs(60));
                 }
-            },
+            }
             Err(e) => {
-                bunt::println!("{$red}tryCustom failed: {}, attempt {}{/$}", e, i+1);
-                log(format!("tryCustom failed: {}, attempt {}", e, i+1));
+                bunt::println!("{$red}tryCustom failed: {}, attempt {}{/$}", e, i + 1);
+                log(format!("tryCustom failed: {}, attempt {}", e, i + 1));
             }
         };
 
         let display_configs = get_display_config();
         match display_configs {
             Ok(configs) => {
-                let new_height = configs[0].source_mode_info.resolution.height;
                 let new_width = configs[0].source_mode_info.resolution.width;
-                let refresh_rate = configs[0].target_info[0].details.timing.etc.rr;
-                bunt::println!("{$green}Retrieved resolution: {}x{} @{}, attempt {}{/$}", new_width, new_height, refresh_rate, i+1);
-                log(format!("Retrieved resolution: {}x{} @{}, attempt {}", new_width, new_height, refresh_rate, i+1));
-                if new_height == height || new_height == 1440 {
+                let new_height = configs[0].source_mode_info.resolution.height;
+                let refresh_rate = configs[0].target_info[0].details.refreshRate1K;
+                bunt::println!(
+                    "{$green}Retrieved resolution: {}x{} @{} Hz, attempt {}{/$}",
+                    new_width,
+                    new_height,
+                    refresh_rate / 1000,
+                    i + 1
+                );
+                log(format!(
+                    "Retrieved resolution: {}x{} @{} Hz, attempt {}",
+                    new_width,
+                    new_height,
+                    refresh_rate / 1000,
+                    i + 1
+                ));
+                if is_target_mode(new_width, new_height, refresh_rate) {
                     bunt::println!("{$green}Nothing to fix{/$}");
                     log("Done".to_string());
                     return;
                 }
-            },
+            }
             Err(e) => {
-                bunt::println!("{$red}Failed to get current display config {}, attempt {}{/$}", e, i+1);
-                log(format!("Failed to get current display config {}, attempt {}", e, i+1));
+                bunt::println!(
+                    "{$red}Failed to get current display config {}, attempt {}{/$}",
+                    e,
+                    i + 1
+                );
+                log(format!(
+                    "Failed to get current display config {}, attempt {}",
+                    e,
+                    i + 1
+                ));
             }
         };
+    }
+}
+
+fn is_target_mode(width: u32, height: u32, refresh_rate_1k: u32) -> bool {
+    width == TARGET_WIDTH && height == TARGET_HEIGHT && refresh_rate_1k == TARGET_REFRESH_RATE_1K
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn target_resolution_with_wrong_refresh_rate_needs_fixing() {
+        assert!(!is_target_mode(TARGET_WIDTH, TARGET_HEIGHT, 60_000));
+    }
+
+    #[test]
+    fn target_resolution_and_refresh_rate_need_no_fix() {
+        assert!(is_target_mode(
+            TARGET_WIDTH,
+            TARGET_HEIGHT,
+            TARGET_REFRESH_RATE_1K
+        ));
     }
 }

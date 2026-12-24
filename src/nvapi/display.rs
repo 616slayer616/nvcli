@@ -124,11 +124,11 @@ impl Output for NvDisplayConfigPathInfo {
             self.source_mode_info.position.x,
             self.source_mode_info.position.y,
         );
-        for (i, target) in self.target_info.iter().enumerate() {
+        for (_i, target) in self.target_info.iter().enumerate() {
             bunt::println!(
                 "{[green+bold]} {[green+bold]}\nID: {}\nRefresh rate: {} Hz\nScaling: {}\nRotation: {}",
                 "Target",
-                (i + 1).to_string(),
+                (_i + 1).to_string(),
                 target.display_id,
                 target.details.refreshRate1K / 1000,
                 Scaling::from(target.details.scaling),
